@@ -1,0 +1,206 @@
+{
+  "name": "whatsapp agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {
+          "messageStatusUpdates": [
+            "all"
+          ]
+        }
+      },
+      "id": "504bf0ab-f472-4513-ba75-2a3db92c504a",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        16
+      ],
+      "webhookId": "69561765-6cc8-46b9-8ed4-3f4890b29868",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "s07AbruQxhCZnFAD",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant that replies to WhatsApp messages. Use the \"Get many messages in Gmail\" tool when the user asks about their unread emails. Keep replies short and plain-text, suitable for WhatsApp."
+        }
+      },
+      "id": "e222ec80-4de8-43e4-b883-5cc8d3ed09c9",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        256,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "id": "19640cfd-0755-42f1-81c4-94fa307ecef1",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        272
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "14oi4dwJjJKDNG8L",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "contextWindowLength": 500
+      },
+      "id": "c7283bd1-519c-4eba-834e-d0653d75fbd4",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        432,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 5,
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "id": "f58b5604-929c-4336-9435-9c73c726eada",
+      "name": "Get many messages in Gmail",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        240
+      ],
+      "webhookId": "f79ed7ba-c35e-455b-ba01-d629255127a6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BWSWks3GISMF6JWZ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1529689366883255",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {
+          "previewUrl": true
+        }
+      },
+      "id": "e17b5627-1cdc-4790-9868-84471d4ec7ac",
+      "name": "Send message",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        16
+      ],
+      "webhookId": "c33f8fc9-f3ea-4085-a630-6cc5dbdad1c6",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "aStYoI6zYPcvMYkG",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "cdd68024-18ee-42f1-9e9d-ceaa607140c1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "285a3e499ce3a15f1925a1fa2f5adfbbfa8584e836b38d1eb247cc8e7ef8396a"
+  },
+  "nodeGroups": [],
+  "id": "8P4RXlQyLTd0ZOBF",
+  "tags": []
+}
